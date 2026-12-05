@@ -1,0 +1,80 @@
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Polinorsik/Scriptss/refs/heads/main/executeTheScript.lua"))()
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/Library.lua"))()
+
+local count = 100
+local function getSkin()
+    local id = game.Players.LocalPlayer.UserId
+    local skin = game.Players.LocalPlayer:GetAttribute("EquippedSkin")
+    for i, v in pairs(workspace:GetChildren()) do
+        if v.Name == skin and v:GetAttribute("Owner") == id then
+            return v
+        end
+    end
+end
+
+local Window = Library:CreateWindow({
+    Title = "Bar System",
+    Footer = "By java! Enjoy!",
+    Size = UDim2.fromOffset(500, 400),
+    Transparent = true,
+    Theme = "Dark",
+    User = {
+        Enabled = true,
+        Callback = function() end,
+        Anonymous = true,
+    },
+})
+
+local Tab = Window:AddTab("Main", "user")
+
+local LeftGroupBox = Tab:AddGroupbox({
+    Side = "Left",
+    Name = "Bar System",
+    Description = "Auto regrab",
+    IconName = "activity",
+})
+
+local CountSlider = LeftGroupBox:AddSlider("BarCount", {
+    Text = "Count",
+    Default = 100,
+    Min = 1,
+    Max = 200000,
+    Rounding = 0,
+    Callback = function(val)
+        count = val
+    end,
+})
+
+LeftGroupBox:AddInput("Ragrabs", {
+	Default = "100",
+	Numeric = true,
+	Finished = false,
+	ClearTextOnFocus = true,
+    Text = "Regrabs Count",
+	Tooltip = "Write here count",
+	Placeholder = "Write here count",
+	Callback = function(Value)
+		local val = tonumber(Value)
+        CountSlider:SetValue(val)
+	end,
+})
+
+local StartButton = LeftGroupBox:AddButton({
+    Text = "Farm Regrabs Once",
+    Func = function()
+        local skin = getSkin()
+        if not skin then
+            Library:Notify("just take the turnik!", 5)
+            return
+        end
+        local Event = game:GetService("ReplicatedStorage"):FindFirstChild("BarSystem"):FindFirstChild("Event")
+        Event:FireServer("swingStart", skin)
+        for i = 1, count do
+            Event:FireServer("addRegrab")
+            if i % 10 == 0 then
+                task.wait()
+            end
+        end
+        Event:FireServer("swingEnd", skin)
+    end,
+})
