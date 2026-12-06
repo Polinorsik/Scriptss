@@ -8,7 +8,7 @@ local function getSkin()
         if v.Name == "турник" then
             for _, e in pairs(v:GetChildren()) do
                 if e:GetAttribute("Owner") == id then
-                    return true
+                    return e
                 end
             end
         end
