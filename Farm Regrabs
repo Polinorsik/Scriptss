@@ -1,5 +1,5 @@
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Polinorsik/Scriptss/refs/heads/main/executeTheScript.lua"))()
-ask.spawn(function()
+task.spawn(function()
     while task.wait() do
         game.Players.LocalPlayer.SimulationRadius = math.huge
     end
