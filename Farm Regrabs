@@ -1,7 +1,71 @@
 loadstring(game:HttpGet("https://raw.githubusercontent.com/Polinorsik/Scriptss/refs/heads/main/executeTheScript.lua"))()
+ask.spawn(function()
+    while task.wait() do
+        game.Players.LocalPlayer.SimulationRadius = math.huge
+    end
+end)
+local tab = {}
+tab.next = function(...)
+    local result = {}
+    for _, tabl in next, ({...}) do
+        if typeof(tabl) == "table" then
+            for index, value in next, tabl do
+                table.insert(result, rawget(tabl, index))
+            end
+        end
+    end
+    return result
+end
+
 local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/deividcomsono/Obsidian/refs/heads/main/Library.lua"))()
 
 local count = 100
+local destroyobjs = false
+local function checkMov(part)
+    if part.Name == "GrabZone" or part.Name == "Template" or part.Name == "DiscoBall" then
+        return true
+    end
+    return false
+end
+
+local function getTurniki()
+    local turniki = {}
+    for i, v in pairs(workspace:GetChildren()) do
+        if v.Name == "турник" then
+            for _, e in pairs(v:GetChildren()) do
+                if e.Name:find("Skin_") and e:FindFirstChild("GrabZone") then
+                    table.insert(turniki, e:FindFirstChild("GrabZone"))
+                end
+            end
+        end
+    end
+    return turniki
+end
+
+local function getMovableObjects()
+    local turniki = {}
+    for i, v in pairs(workspace:GetDescendants()) do
+        if v.Name == "Skin_Magma" or v.Name == "DiscoBall" then
+            if v:IsA("BasePart") then
+                table.insert(turniki, v.AssemblyRootPart)
+            elseif v:IsA("Model") and v:FindFirstChild("Template") then
+                table.insert(turniki, v:FindFirstChild("Template"))
+            end 
+        end
+    end
+    return turniki
+end
+
+local function getAllObj()
+    local main = {}
+    local mov = getMovableObjects()
+    local tur = getTurniki()
+    for i, v in tab.next(mov, tur) do
+        table.insert(main, v)
+    end
+    return main
+end
+
 local function getSkin()
     local id = game.Players.LocalPlayer.UserId
     for i, v in pairs(workspace:GetChildren()) do
@@ -12,6 +76,34 @@ local function getSkin()
                 end
             end
         end
+    end
+end
+
+local function repositionToVoid(part)
+    if part:FindFirstChildWhichIsA("BodyPosition") then return end
+    local body = Instance.new("BodyPosition")
+    body.D = 100
+    body.P = 10000
+    body.MaxForce = Vector3.new(9e9,9e9,9e9)
+    body.Position = Vector3.new(1e9,-1e36,-1e6)
+    body.Parent = part
+end
+
+local function clearBodies()
+    local main = getAllObj()
+    for i, v in next, main do
+        if v:FindFirstChildWhichIsA("BodyPosition") then
+            v:FindFirstChildWhichIsA("BodyPosition"):Destroy()
+            v.CFrame = CFrame.new(0,50,0)
+        end
+    end
+end
+
+local function repositionToVoidAll()
+    local main = getAllObj()
+    for i, v in next, main do
+        print(i,v)
+        repositionToVoid(v)
     end
 end
 
@@ -62,22 +154,51 @@ LeftGroupBox:AddInput("Ragrabs", {
 	end,
 })
 
+local limit = false
 local StartButton = LeftGroupBox:AddButton({
     Text = "Farm Regrabs Once",
     Func = function()
         local skin = getSkin()
         if not skin then
             Library:Notify("just take the turnik!", 5)
+            limit = false
             return
         end
+        if limit then
+            Library:Notify("wait for end the previous farm, because game has limit - 40 regrabs per minute, it farms 30 regrabs per minute until farm will end", 5)
+            return
+        end
+        limit = true
         local Event = game:GetService("ReplicatedStorage"):FindFirstChild("BarSystem"):FindFirstChild("Event")
         Event:FireServer("swingStart", skin)
         for i = 1, count do
             Event:FireServer("addRegrab")
-            if i % 10 == 0 then
-                task.wait()
-            end
+            task.wait(60/30)
         end
         Event:FireServer("swingEnd", skin)
+        limit = false
     end,
 })
+LeftGroupBox:AddToggle("DestroyObjesc", {
+	Text = "Destroy Movable Objects",
+	Default = false,
+    Callback = function(val)
+        destroyobjs = val
+        if val then
+            workspace.FallenPartsDestroyHeight = 0/0
+            repositionToVoidAll()
+        else
+            workspace.FallenPartsDestroyHeight = -500
+            clearBodies()
+        end
+    end,
+})
+
+workspace.DescendantAdded:Connect(function(v)
+    task.wait(0.05)
+    if not destroyobjs then return end
+    local isMov = checkMov(v)
+    if isMov then
+        repositionToVoid(v)
+    end
+end)
