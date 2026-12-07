@@ -177,6 +177,7 @@ local StartButton = LeftGroupBox:AddButton({
                 task.wait(60)
             end
         end
+        task.wait(60)
         Event:FireServer("swingEnd", skin)
         limit = false
     end,
